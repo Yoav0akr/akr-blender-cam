@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<viewport content="width=device-width, initial-scale=1.0">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Control de Cámara Blender</title>
+    <link href="./camera.css" rel="stylesheet">
+  </head>
+
+  <body>
+    <h2>Teléfono → Blender</h2>
+    <p>Mueve tu teléfono y usa los controles para ajustar la cámara.</p>
+
+    <!-- Controles -->
+
+    <div class="consola">
+
+      <div class="laterales">
+        <div class="elemento">
+          <label>Zoom:</label>
+          <input type="range" id="zoom" min="0.5" max="2" step="0.01" value="1"><br>
+        </div>
+
+        <div class="viewport">
+          <video id="blenderFeed" autoplay playsinline></video>
+        </div>
+
+        <div class="elemento">
+          <label> (FoV):</label>
+          <input type="range" id="fov" min="20" max="120" step="1" value="50"><br>
+        </div>
+      </div>
+
+      <div class="elementot2">
+        <label>Enfoque:</label>
+        <input type="range" id="focus" min="0.1" max="10" step="0.1" value="1"><br>
+      </div>
+
+     <script>
+  // Conexión WebSocket
+  const socket = new WebSocket("ws://192.168.1.182:5005"); // Cambia IP
+
+  socket.onopen = () => console.log("✅ Conectado al servidor WebSocket");
+  socket.onerror = (err) => console.error("❌ Error de conexión:", err);
+
+  // Función genérica para enviar datos
+  function sendData(payload) {
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(payload));
+    }
+  }
+
+  // Orientación del dispositivo (giroscopio)
+  window.addEventListener("deviceorientation", (event) => {
+    let pitch = event.beta || 0;
+    let yaw   = event.alpha || 0;
+    let roll  = event.gamma || 0;
+
+    sendData({
+      type: "orientation",
+      pitch,
+      yaw,
+      roll
+    });
+  });
+
+  // --- Controles de cámara ---
+  const zoomControl  = document.getElementById("zoom");
+  const fovControl   = document.getElementById("fov");
+  const focusControl = document.getElementById("focus");
+
+  // Función para enlazar sliders
+  function bindSlider(control, type) {
+    control.addEventListener("input", () => {
+      sendData({ type, value: control.value });
+    });
+  }
+
+  // Enlazar cada slider
+  bindSlider(zoomControl, "zoom");
+  bindSlider(fovControl, "fov");
+  bindSlider(focusControl, "focus");
+</script>
+
+  </body>
+
+</html>
